@@ -29,3 +29,13 @@ def test_pacote_traz_a_parsivelreader_e_o_manifesto_nao_a_exige(tmp_path):
         assert not [n for n in nomes if "__pycache__" in n or n.endswith(".pyc") or "/tests/" in n]
         manifesto = tomllib.loads(z.read(raiz + "hidrolog-plugin.toml").decode("utf-8"))
     assert "parsivelreader" not in manifesto["requer"]
+    assert manifesto["embutidos"] == ["parsivelreader"]
+
+
+def test_manifesto_declara_a_versao_da_ficha_do_plugin():
+    """O gerenciador lê a versão da ficha do manifesto (sem executar código) ao
+    voltar versão; ela precisa ser a mesma do Plugin."""
+    from hidrolog_parsivel.ficha import VERSAO_FICHA
+
+    manifesto = tomllib.loads((RAIZ / "hidrolog-plugin.toml").read_text(encoding="utf-8"))
+    assert manifesto["versao_ficha"] == VERSAO_FICHA

@@ -27,8 +27,13 @@ Com o Hidrolog já instalado, o plugin entra pelo gerenciador de plugins do app:
      a pasta dele descompactada.
 
    Os dois caminhos instalam o mesmo pacote: o `.zip` anexado à release, que já traz a
-   `parsivelreader` dentro. O botão "Source code" da release **não** serve, porque não tem a
-   biblioteca.
+   `parsivelreader` dentro (pelo GitHub, o Hidrolog procura esse anexo na release da tag). O
+   botão "Source code" da release **não** serve, porque não tem a biblioteca: o manifesto a
+   declara em `embutidos`, e o Hidrolog recusa um pacote sem ela antes de instalar.
+
+   Em versões do Hidrolog anteriores a essa conferência, a importação pelo GitHub baixava o
+   "Source code" e o plugin ficava "com falha" (`No module named 'parsivelreader'`) depois de
+   reiniciar; nelas, use o caminho **Do computador** com o `.zip` da release.
 3. Confira a confirmação (OTT Parsivel2, versão, contrato `1.x`, a tabela `parsivel_leitura` e os
    campos do cadastro) e digite a senha do master.
 4. **Reinicie o Hidrolog.** Na abertura, o app cria a tabela do plugin, com cópia de segurança do
@@ -250,7 +255,16 @@ venv/bin/python -m hidrolog
 
 O app instalado não tem a `parsivelreader`, então o plugin é distribuído num `.zip` que a traz
 dentro, ao lado de `hidrolog_parsivel` (o gerenciador põe a raiz do plugin no caminho de
-importação). O repositório continua sem a cópia: o `.zip` é montado na hora da versão.
+importação). O repositório continua sem a cópia: o `.zip` é montado na hora da versão. O
+manifesto a declara em `embutidos = ["parsivelreader"]`, e o gerenciador recusa um pacote que
+não a traga.
+
+O manifesto também declara `versao_ficha`, que precisa ser igual a `VERSAO_FICHA`
+(`hidrolog_parsivel/ficha.py`): é por ele que o Hidrolog sabe, sem executar código, se pode voltar
+para uma versão guardada sem deixar a ficha dos equipamentos num formato que ela não conhece. Ao
+mudar a ficha, aumente os dois. E as migrações já publicadas (`hidrolog_parsivel/migracoes/`)
+não se editam nem se renomeiam: o Hidrolog recusa a versão nova; mudança de tabela vai numa
+migração nova.
 
 ```bash
 venv/bin/python empacotar.py      # dist/hidrolog-plugin-parsivel-<versão>.zip, com a parsivelreader do ambiente

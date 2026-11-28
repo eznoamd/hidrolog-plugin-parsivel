@@ -1,7 +1,7 @@
 # Manifesto do plugin (lido sem executar codigo). Ver docs/como-criar-um-plugin.md.
 codigo = "parsivel"
 nome = "OTT Parsivel2"
-versao = "1.0.1"
+versao = "1.0.2"
 contrato = "1.x"
 autor = "Hidrolog"
 descricao = "Disdrômetro OTT Parsivel2 com datalogger XLink 500 (cartão SD): leituras, eventos de chuva, matriz D × V e diagnóstico."
@@ -10,5 +10,9 @@ modulo = "hidrolog_parsivel"
 # o que o app precisa ter; a parsivelreader (Python puro) vai dentro do pacote,
 # ao lado de hidrolog_parsivel (ver empacotar.py)
 requer = ["numpy", "netCDF4", "matplotlib"]
+# o gerenciador recusa um pacote sem ela (ex.: o "Source code" da tag no lugar do .zip da release)
+embutidos = ["parsivelreader"]
+# a mesma de VERSAO_FICHA (hidrolog_parsivel/ficha.py): o gerenciador a lê daqui ao voltar versão
+versao_ficha = 2
 tabelas = ["parsivel_leitura"]
 cadastro = ["Intervalo de amostragem esperado", "Altura do feixe sobre o solo", "Versão do firmware", "Nº de série nas leituras"]
