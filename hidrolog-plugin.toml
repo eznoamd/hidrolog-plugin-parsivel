@@ -1,7 +1,7 @@
 # Manifesto do plugin (lido sem executar codigo). Ver docs/como-criar-um-plugin.md.
 codigo = "parsivel"
 nome = "OTT Parsivel2"
-versao = "1.0.2"
+versao = "1.0.3"
 contrato = "1.x"
 autor = "Hidrolog"
 descricao = "Disdrômetro OTT Parsivel2 com datalogger XLink 500 (cartão SD): leituras, eventos de chuva, matriz D × V e diagnóstico."

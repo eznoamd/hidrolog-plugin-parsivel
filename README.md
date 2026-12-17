@@ -178,8 +178,9 @@ A API local expõe `GET /parsivel/equipamentos/{id}/resumo` e
 
 ### Exportação
 
-Os dois formatos leem o banco em blocos de 2000 leituras e escrevem a cada bloco, então períodos
-longos não ficam inteiros na memória. As corrompidas entram, marcadas pela coluna `corrompido`.
+Os três formatos leem o banco em blocos de 2000 leituras e escrevem a cada bloco, então períodos
+longos não ficam inteiros na memória. Nos formatos completos (`csv` e `netcdf`), as corrompidas
+entram marcadas pela coluna `corrompido`.
 
 **CSV** (`csv`): UTF-8, vírgula como separador, ponto decimal, uma linha por leitura, sem os
 vetores nem a matriz. Campo vazio = o arquivo não tem o campo. A unidade vai no nome da coluna:
@@ -208,6 +209,18 @@ vetores nem a matriz. Campo vazio = o arquivo não tem o campo. A unidade vai no
 | | | `n_particulas_total` | 60 |
 
 </details>
+
+**CSV resumido para pesquisa** (`csv_pesquisa`): UTF-8, vírgula como separador e ponto decimal,
+contendo apenas as 5 colunas principais. Campo vazio = o arquivo não tem o campo (arquivos antigos,
+até out/2026, não trazem o campo 09).
+
+| Coluna | Dado no banco | Campo do Parsivel | Observação |
+|---|---|---|---|
+| `Data e hora` | `tempo` | nome do arquivo | ISO 8601, relógio do XLink, sem fuso |
+| `Chuva na leitura (mm)` | `chuva_absoluta` | 24 | Chuva da leitura (não usa o 02, que volta a 0 em 300 mm) |
+| `Intensidade da chuva (mm/h)` | `intensidade_chuva` | 01 | |
+| `Energia cinética (J/(m²·h))` | `energia_cinetica` | 34 | |
+| `Duração da leitura (s)` | `intervalo_amostragem` | 09 | Vazia em arquivos antigos sem o campo 09 |
 
 **NetCDF** (`netcdf`): NetCDF-4, convenções CF-1.8, gerado com `netCDF4` (não xarray, que montaria
 o Dataset inteiro na memória) com a dimensão `time` ilimitada, escrita bloco a bloco.
