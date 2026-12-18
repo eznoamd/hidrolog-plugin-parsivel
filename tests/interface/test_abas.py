@@ -91,7 +91,7 @@ def test_abas_comuns(usuarios, master, janela, qtbot):
     imp = pagina.abas.ir_para("importar")
     assert imp.equipamento.currentData() == eq.id and not imp.equipamento.isEnabled()
     exp = pagina.abas.ir_para("exportar")
-    assert exp.seletor.equipamento.currentData() == eq.id and exp.formato.count() == 2
+    assert exp.seletor.equipamento.currentData() == eq.id and exp.formato.count() == 3
     cad = pagina.abas.ir_para("cadastro")
     assert cad.valores_sensor["Nº de série registrado"] == "450123" and cad.editar.isVisible()
     d = cad.abrir_edicao()

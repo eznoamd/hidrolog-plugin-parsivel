@@ -21,7 +21,9 @@ def com_dados(cadastro, equipamento):
 
 
 def test_formatos(com_dados):
-    assert [f.codigo for f in servico.listar_formatos_exportacao(com_dados.id)] == ["csv", "netcdf"]
+    assert [f.codigo for f in servico.listar_formatos_exportacao(com_dados.id)] == [
+        "csv", "csv_pesquisa", "netcdf"
+    ]
 
 
 def test_csv(leitor, com_dados, tmp_path):
@@ -97,3 +99,38 @@ def test_netcdf_institution_vem_da_marca_da_instalacao(leitor, com_dados, tmp_pa
     with netCDF4.Dataset(destino) as nc:
         assert nc.institution == "Laboratório X (LAB); UNIV"
 
+def test_csv_pesquisa(leitor, com_dados, tmp_path):
+    resumo = servico.exportar(leitor, com_dados.id, None, None, "csv_pesquisa", tmp_path)
+    assert resumo.leituras == N_ARQUIVOS and resumo.tamanho_bytes > 0
+    assert resumo.caminho.endswith(".csv")
+    with open(resumo.caminho, encoding="utf-8", newline="") as f:
+        linhas = list(csv.reader(f))
+    esperado = [
+        "Data e hora",
+        "Chuva na leitura (mm)",
+        "Intensidade da chuva (mm/h)",
+        "Energia cinética (J/(m²·h))",
+        "Duração da leitura (s)",
+    ]
+    assert linhas[0] == esperado
+    assert len(linhas) == N_ARQUIVOS + 1
+    primeira = dict(zip(linhas[0], linhas[1]))
+    assert primeira["Data e hora"] == "2026-10-08T04:08:00"
+    registro = pr.ler_arquivo(PASTA_DADOS / "2026100804" / "20261008040800.txt")
+    assert float(primeira["Chuva na leitura (mm)"]) == registro.chuva_absoluta
+    assert float(primeira["Intensidade da chuva (mm/h)"]) == registro.intensidade_chuva
+    assert float(primeira["Energia cinética (J/(m²·h))"]) == registro.energia_cinetica
+    assert primeira["Duração da leitura (s)"] == ""      # formato antigo: sem o campo 09
+
+
+def test_csv_pesquisa_filtro_de_periodo(leitor, com_dados, tmp_path):
+    resumo = servico.exportar(leitor, com_dados.id, datetime(2026, 10, 8), datetime(2026, 10, 8, 4, 12),
+                              "csv_pesquisa", tmp_path)
+    assert resumo.leituras == 3
+    assert (resumo.inicio, resumo.fim) == (datetime(2026, 10, 8, 4, 8), datetime(2026, 10, 8, 4, 12))
+    vazio = servico.exportar(leitor, com_dados.id, datetime(2030, 1, 1), None,
+                             "csv_pesquisa", tmp_path / "v_pesq.csv")
+    assert vazio.leituras == 0 and vazio.inicio is None
+    with open(vazio.caminho, encoding="utf-8", newline="") as f:
+        linhas = list(csv.reader(f))
+    assert len(linhas) == 1

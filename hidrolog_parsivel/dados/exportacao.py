@@ -35,6 +35,12 @@ TAMANHO_BLOCO = 2000
 
 FORMATOS = [
     FormatoExportacao("csv", "CSV (uma linha por leitura, sem os vetores)", ".csv", "text/csv"),
+    FormatoExportacao(
+        "csv_pesquisa",
+        "CSV resumido para pesquisa (data, chuva, intensidade, energia, duração)",
+        ".csv",
+        "text/csv",
+    ),
     FormatoExportacao("netcdf", "NetCDF-4 (CF-1.8, com N(D), v(D) e matriz 93)", ".nc", "application/x-netcdf"),
 ]
 
@@ -77,12 +83,26 @@ PREENCHIMENTO_FLOAT = -9999.0
 PREENCHIMENTO_INT = -9999
 PREENCHIMENTO_RAW = -1
 
+PERFIS: dict[str, list[tuple[str, str]]] = {
+    "completo": [
+        ("tempo", "tempo"),
+        ("arquivo", "arquivo"),
+        ("corrompido", "corrompido"),
+        *[(attr, f"{attr}_{sufixo}" if sufixo else attr) for attr, (_, sufixo, *_resto) in VARIAVEIS.items()],
+        ("qualidade", "qualidade"),
+    ],
+    "pesquisa": [
+        ("tempo", "Data e hora"),
+        ("chuva_absoluta", "Chuva na leitura (mm)"),
+        ("intensidade_chuva", "Intensidade da chuva (mm/h)"),
+        ("energia_cinetica", "Energia cinética (J/(m²·h))"),
+        ("intervalo_amostragem", "Duração da leitura (s)"),
+    ],
+}
 
-def cabecalho_csv() -> list[str]:
-    colunas = ["tempo", "arquivo", "corrompido"]
-    for attr, (_, sufixo, *_resto) in VARIAVEIS.items():
-        colunas.append(f"{attr}_{sufixo}" if sufixo else attr)
-    return colunas + ["qualidade"]
+
+def cabecalho_csv(perfil: str = "completo") -> list[str]:
+    return [titulo for _, titulo in PERFIS[perfil]]
 
 
 def _blocos(sessao: Session, equipamento_id: int, inicio, fim) -> Iterator[list[ParsivelLeitura]]:
@@ -107,17 +127,28 @@ def _formatar(valor) -> str:
     return str(valor)
 
 
+def _valor_coluna(leitura: ParsivelLeitura, campo: str, qualidade) -> str:
+    if campo == "tempo":
+        return leitura.tempo.isoformat()
+    if campo == "corrompido":
+        return str(int(leitura.corrompido))
+    if campo == "qualidade":
+        return qualidade(leitura.tempo)
+    return _formatar(getattr(leitura, campo))
+
+
 def exportar_csv(sessao: Session, equipamento_id: int, inicio, fim, destino: Path,
-                 contexto: Optional[ContextoExportacao] = None) -> ResultadoExportacao:
+                 contexto: Optional[ContextoExportacao] = None,
+                 perfil: str = "completo") -> ResultadoExportacao:
     qualidade = contexto.qualidade if contexto is not None else (lambda _t: "")
+    colunas = PERFIS[perfil]
     resultado = ResultadoExportacao()
     with open(destino, "w", newline="", encoding="utf-8") as f:
         escritor = csv.writer(f, delimiter=",", lineterminator="\n")
-        escritor.writerow(cabecalho_csv())
+        escritor.writerow([titulo for _, titulo in colunas])
         for bloco in _blocos(sessao, equipamento_id, inicio, fim):
             for l in bloco:
-                escritor.writerow([l.tempo.isoformat(), l.arquivo, int(l.corrompido)] +
-                                  [_formatar(getattr(l, attr)) for attr in VARIAVEIS] + [qualidade(l.tempo)])
+                escritor.writerow([_valor_coluna(l, campo, qualidade) for campo, _ in colunas])
             _acumular(resultado, bloco)
     return resultado
 
@@ -261,7 +292,9 @@ def _empilhar(itens: list[Optional[np.ndarray]], forma: tuple, preenchimento, dt
 def exportar(sessao: Session, equipamento_id: int, inicio, fim, formato: str, destino: Path,
              contexto: ContextoExportacao) -> ResultadoExportacao:
     if formato == "csv":
-        return exportar_csv(sessao, equipamento_id, inicio, fim, destino, contexto)
+        return exportar_csv(sessao, equipamento_id, inicio, fim, destino, contexto, perfil="completo")
+    if formato == "csv_pesquisa":
+        return exportar_csv(sessao, equipamento_id, inicio, fim, destino, contexto, perfil="pesquisa")
     if formato == "netcdf":
         return exportar_netcdf(sessao, equipamento_id, inicio, fim, destino, contexto)
     raise ValueError(f"formato desconhecido: {formato}")
