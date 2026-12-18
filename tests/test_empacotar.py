@@ -39,3 +39,11 @@ def test_manifesto_declara_a_versao_da_ficha_do_plugin():
 
     manifesto = tomllib.loads((RAIZ / "hidrolog-plugin.toml").read_text(encoding="utf-8"))
     assert manifesto["versao_ficha"] == VERSAO_FICHA
+
+
+def test_versao_do_pyproject_igual_a_do_manifesto():
+    """O app e o empacotar.py leem o manifesto; o pip (instalação de
+    desenvolvimento) lê o pyproject. Os dois precisam andar juntos."""
+    manifesto = tomllib.loads((RAIZ / "hidrolog-plugin.toml").read_text(encoding="utf-8"))["versao"]
+    pyproject = tomllib.loads((RAIZ / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    assert pyproject == manifesto

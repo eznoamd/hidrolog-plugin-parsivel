@@ -13,6 +13,12 @@ on:
 permissions:
   contents: write
 
+env:
+  # versão da parsivelreader que vai dentro do pacote: a mesma do pyproject.toml.
+  # Fixada para o .zip trazer sempre a biblioteca testada, e não o que estiver na
+  # branch padrão no dia da tag
+  PARSIVELREADER_REF: v1.0.0
+
 jobs:
   pacote:
     runs-on: ubuntu-latest
@@ -25,12 +31,24 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ${{ github.repository_owner }}/parsivelreader
+          ref: ${{ env.PARSIVELREADER_REF }}
           path: parsivelreader-src
           token: ${{ secrets.PARSIVELREADER_TOKEN || github.token }}
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      # uma tag que não bate com o manifesto publicaria um .zip com outra versão
+      # dentro (o nome do .zip e a versão que o Hidrolog mostra vêm do manifesto)
+      - name: Conferir a tag com o manifesto
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          versao=$(python -c "import tomllib; print(tomllib.load(open('hidrolog-plugin.toml', 'rb'))['versao'])")
+          if [ "v$versao" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::a tag $GITHUB_REF_NAME não bate com a versão do manifesto ($versao)"
+            exit 1
+          fi
 
       - name: Gerar o .zip
         run: python empacotar.py --parsivelreader parsivelreader-src/parsivelreader
